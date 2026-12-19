@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service status</title>
+<style>
+  body { margin:0 auto; max-width:760px; padding:24px; font:14px system-ui,sans-serif; background:#0d1117; color:#e6edf3; }
+  .card { background:#161b22; border:1px solid #30363d; border-radius:10px; padding:14px 18px; margin-bottom:10px; }
+  .row { display:flex; justify-content:space-between; } .up { color:#3fb950; } .down { color:#f85149; } .unknown { color:#8b949e; }
+  .bars { display:flex; gap:2px; margin-top:10px; height:24px; } .bars i { flex:1; background:#3fb950; border-radius:2px; max-width:10px; } .bars i.bad { background:#f85149; }
+  small { color:#8b949e; }
+</style>
+</head>
+<body>
+<h1>PulseWatch</h1>
+<h2 id="overall"></h2>
+<div id="services"></div>
+<h3>Incidents</h3>
+<div id="incidents"></div>
+<script>
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
+async function refresh() {
+  const { services, incidents } = await (await fetch('/api/status')).json();
+  const down = services.filter(s => s.status === 'down').length;
+  const overall = document.getElementById('overall');
+  overall.textContent = down ? `${down} service(s) down` : 'All systems operational';
+  overall.className = down ? 'down' : 'up';
+  document.getElementById('services').replaceChildren(...services.map(s => {
+    const card = el('div', 'card'), row = el('div', 'row'), bars = el('div', 'bars');
+    row.append(el('b', '', s.name), el('span', s.status, s.status));
+    bars.append(...s.history.map(ok => el('i', ok ? '' : 'bad')));
+    card.append(row, el('small', '', `${s.uptime ?? '–'}% uptime · p95 ${s.p95 ?? '–'} ms`), bars);
+    return card;
+  }));
+  const time = t => new Date(t).toLocaleTimeString();
+  document.getElementById('incidents').replaceChildren(...(incidents.length ? incidents.map(i =>
+    el('div', 'card', `${i.service}: ${i.reason}. ${time(i.started)} – ${i.ended ? time(i.ended) : 'ongoing'}`))
+    : [el('small', '', 'No incidents recorded.')]));
+}
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

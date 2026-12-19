@@ -1,0 +1,14 @@
+{
+  "name": "pulsewatch",
+  "version": "1.0.0",
+  "description": "Uptime monitor and status page",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "demo": "node index.js --demo",
+    "test": "node --test"
+  }
+}
